@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicativo de Controle Financeiro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel para JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-gray-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Ícones SVG ---
+        const PlusIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>;
+        const ChartPieIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>;
+        const WalletIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2m2 4h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2Zm7-5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/></svg>;
+        const TagIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5a2 2 0 012 2v5a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM15 5h.01M15 9h.01M15 13h.01M15 17h.01" /></svg>;
+        const ReceiptIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z" /></svg>;
+        const TargetIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>;
+        const CalendarIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>;
+        const CheckCircleIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4z" clipRule="evenodd" /></svg>;
+        const ArrowUpIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" /></svg>;
+        const ArrowDownIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" /></svg>;
+        const TrashIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>;
+        const PencilIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.5L15.232 5.232z" /></svg>;
+        const MenuIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>;
+        const CloseIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>;
+
+        // --- DADOS MOCK (Simulando o Banco de Dados) ---
+        const initialData = {
+            accounts: [
+                { id: 'acc1', name: 'Carteira', type: 'cash', opening_balance: 50.00, currency: 'BRL' },
+                { id: 'acc2', name: 'Conta Corrente', type: 'bank', opening_balance: 1500.00, currency: 'BRL' },
+                { id: 'acc3', name: 'Cartão de Crédito', type: 'card', opening_balance: 0, currency: 'BRL' },
+            ],
+            categories: [
+                { id: 'cat1', name: 'Salário', kind: 'income', color: '#10B981' },
+                { id: 'cat2', name: 'Alimentação', kind: 'expense', color: '#EF4444' },
+                { id: 'cat3', name: 'Transporte', kind: 'expense', color: '#3B82F6' },
+                { id: 'cat4', name: 'Moradia', kind: 'expense', color: '#F97316' },
+                { id: 'cat5', name: 'Lazer', kind: 'expense', color: '#8B5CF6' },
+                { id: 'cat6', name: 'Restaurante', kind: 'expense', color: '#D946EF' },
+                { id: 'cat7', name: 'Assinaturas', kind: 'expense', color: '#6366F1' },
+                 { id: 'cat8', name: 'Educação', kind: 'expense', color: '#14B8A6' },
+            ],
+            transactions: [
+                { id: 't0', user_id: 'u1', account_id: 'acc2', category_id: 'cat1', amount: 3500.00, type: 'income', date: '2025-08-05', description: 'Salário de Agosto' },
+                { id: 't9', user_id: 'u1', account_id: 'acc2', category_id: 'cat4', amount: 1200.00, type: 'expense', date: '2025-08-10', description: 'Aluguel' },
+                { id: 't1', user_id: 'u1', account_id: 'acc2', category_id: 'cat1', amount: 3500.00, type: 'income', date: '2025-09-05', description: 'Salário de Setembro' },
+                { id: 't2', user_id: 'u1', account_id: 'acc3', category_id: 'cat6', amount: 85.50, type: 'expense', date: '2025-09-06', description: 'Almoço' },
+                { id: 't3', user_id: 'u1', account_id: 'acc2', category_id: 'cat3', amount: 50.00, type: 'expense', date: '2025-09-07', description: 'Uber' },
+                { id: 't4', user_id: 'u1', account_id: 'acc1', category_id: 'cat5', amount: 45.00, type: 'expense', date: '2025-09-08', description: 'Cinema' },
+                { id: 't5', user_id: 'u1', account_id: 'acc2', category_id: 'cat4', amount: 1200.00, type: 'expense', date: '2025-09-10', description: 'Aluguel' },
+                { id: 't6', user_id: 'u1', account_id: 'acc3', category_id: 'cat2', amount: 120.00, type: 'expense', date: '2025-09-12', description: 'Supermercado' },
+                { id: 't7', user_id: 'u1', account_id: 'acc2', category_id: 'cat7', amount: 29.90, type: 'expense', date: '2025-09-12', description: 'Netflix' },
+                { id: 't8', user_id: 'u1', account_id: 'acc1', category_id: 'cat6', amount: 25.00, type: 'expense', date: '2025-09-13', description: 'Café' },
+            ],
+            budgets: [
+                { id: 'b1', category_id: 'cat2', amount: 400.00, month: '2025-09' },
+                { id: 'b2', category_id: 'cat6', amount: 250.00, month: '2025-09' },
+                { id: 'b3', category_id: 'cat5', amount: 150.00, month: '2025-09' },
+                { id: 'b4', category_id: 'cat4', amount: 1200.00, month: '2025-09' },
+            ],
+            bills: [
+                { id: 'bill1', description: 'Conta de Luz', amount: 150.75, dueDate: '2025-09-20', status: 'pending' },
+                { id: 'bill2', description: 'Plano de Internet', amount: 99.90, dueDate: '2025-09-15', status: 'paid' },
+                { id: 'bill3', description: 'Curso de Inglês', amount: 350.00, dueDate: '2025-09-10', status: 'pending' },
+                { id: 'bill4', description: 'Fatura do Cartão', amount: 845.50, dueDate: '2025-10-08', status: 'pending' },
+            ]
+        };
+
+        // --- COMPONENTES DA UI ---
+
+        const Header = ({ title, onMenuClick }) => (
+            <header className="bg-gray-800 text-white p-4 flex justify-between items-center shadow-md fixed top-0 left-0 right-0 z-30 md:relative">
+                <button onClick={onMenuClick} className="md:hidden"><MenuIcon /></button>
+                <h1 className="text-xl font-semibold">{title}</h1>
+                <div className="w-6"></div>
+            </header>
+        );
+
+        const Nav = ({ currentPage, setCurrentPage, isOpen, setIsOpen }) => {
+            const navItems = [
+                { id: 'dashboard', label: 'Painel', icon: <ChartPieIcon /> },
+                { id: 'transactions', label: 'Transações', icon: <ReceiptIcon /> },
+                { id: 'bills', label: 'Contas a Pagar', icon: <CalendarIcon /> },
+                { id: 'budgets', label: 'Orçamentos', icon: <TargetIcon /> },
+                { id: 'accounts', label: 'Contas', icon: <WalletIcon /> },
+                { id: 'categories', label: 'Categorias', icon: <TagIcon /> },
+            ];
+            const navClasses = `bg-gray-900 text-white w-64 min-h-screen p-4 space-y-2 transform ${isOpen ? 'translate-x-0' : '-translate-x-full'} transition-transform duration-300 ease-in-out fixed top-0 left-0 z-50 md:relative md:translate-x-0`;
+            return (
+                <nav className={navClasses}>
+                    <div className="flex justify-between items-center md:justify-center mb-6"><h2 className="text-2xl font-bold">FinApp</h2><button onClick={() => setIsOpen(false)} className="md:hidden"><CloseIcon /></button></div>
+                    <ul>{navItems.map(item => (<li key={item.id}><a href="#" onClick={(e) => { e.preventDefault(); setCurrentPage(item.id); setIsOpen(false); }} className={`flex items-center space-x-3 p-3 rounded-lg transition-colors ${currentPage === item.id ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>{item.icon}<span>{item.label}</span></a></li>))}</ul>
+                </nav>
+            );
+        };
+
+        const Modal = ({ children, isOpen, onClose }) => {
+            if (!isOpen) return null;
+            return (<div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4"><div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md max-h-full overflow-y-auto"><div className="flex justify-end"><button onClick={onClose} className="text-gray-500 hover:text-gray-800"><CloseIcon /></button></div>{children}</div></div>);
+        };
+
+        const TransactionForm = ({ transaction, onSave, onCancel, accounts, categories }) => {
+            const [formData, setFormData] = useState({ id: transaction?.id || null, description: transaction?.description || '', amount: transaction?.amount || '', date: transaction?.date || new Date().toISOString().split('T')[0], account_id: transaction?.account_id || accounts[0]?.id, category_id: transaction?.category_id || '', type: transaction?.type || 'expense', });
+            useEffect(() => { const selectedCategory = categories.find(c => c.id === formData.category_id); if (selectedCategory && selectedCategory.kind !== formData.type) { setFormData(prev => ({ ...prev, category_id: '' })); } }, [formData.type, categories]);
+            const handleChange = (e) => { const { name, value } = e.target; setFormData(prev => ({ ...prev, [name]: value })); };
+            const handleSubmit = (e) => { e.preventDefault(); onSave({ ...formData, amount: parseFloat(formData.amount) }); };
+            const filteredCategories = categories.filter(c => c.kind === formData.type);
+            return (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <h2 className="text-2xl font-bold text-gray-800">{formData.id ? 'Editar' : 'Nova'} Transação</h2>
+                    <div className="flex bg-gray-200 rounded-full p-1">
+                        <button type="button" onClick={() => handleChange({ target: { name: 'type', value: 'expense' } })} className={`w-full py-2 rounded-full text-center font-semibold transition-colors ${formData.type === 'expense' ? 'bg-red-500 text-white' : 'text-gray-600'}`}>Despesa</button>
+                        <button type="button" onClick={() => handleChange({ target: { name: 'type', value: 'income' } })} className={`w-full py-2 rounded-full text-center font-semibold transition-colors ${formData.type === 'income' ? 'bg-green-500 text-white' : 'text-gray-600'}`}>Receita</button>
+                    </div>
+                    <div><label className="block text-sm font-medium text-gray-700">Valor</label><input type="number" name="amount" value={formData.amount} onChange={handleChange} step="0.01" placeholder="0,00" required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div>
+                    <div><label className="block text-sm font-medium text-gray-700">Descrição</label><input type="text" name="description" value={formData.description} onChange={handleChange} placeholder="Ex: Café da tarde" required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><label className="block text-sm font-medium text-gray-700">Conta</label><select name="account_id" value={formData.account_id} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">{accounts.map(acc => <option key={acc.id} value={acc.id}>{acc.name}</option>)}</select></div>
+                        <div><label className="block text-sm font-medium text-gray-700">Categoria</label><select name="category_id" value={formData.category_id} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"><option value="">Selecione...</option>{filteredCategories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}</select></div>
+                    </div>
+                    <div><label className="block text-sm font-medium text-gray-700">Data</label><input type="date" name="date" value={formData.date} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div>
+                    <div className="flex justify-end space-x-3 pt-4"><button type="button" onClick={onCancel} className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">Cancelar</button><button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700">Salvar</button></div>
+                </form>
+            );
+        };
+
+        // --- PÁGINAS ---
+
+        const ExpenseChart = ({ transactions, categories }) => {
+            const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            const chartData = useMemo(() => {
+                const expenseTransactions = transactions.filter(t => t.type === 'expense');
+                const categoryTotals = expenseTransactions.reduce((acc, transaction) => { const categoryId = transaction.category_id; if (!acc[categoryId]) { acc[categoryId] = 0; } acc[categoryId] += transaction.amount; return acc; }, {});
+                return Object.keys(categoryTotals).map(categoryId => { const category = categories.find(c => c.id === categoryId); return { name: category ? category.name : 'Outros', color: category ? category.color : '#cccccc', total: categoryTotals[categoryId] }; }).sort((a, b) => b.total - a.total);
+            }, [transactions, categories]);
+            if (chartData.length === 0) { return (<div className="bg-white p-6 rounded-lg shadow h-full"><h3 className="text-xl font-semibold mb-2 text-gray-800">Despesas por Categoria</h3><div className="flex items-center justify-center h-48"><p className="text-gray-500">Nenhuma despesa registrada.</p></div></div>); }
+            const maxTotal = Math.max(...chartData.map(d => d.total));
+            return (<div className="bg-white p-6 rounded-lg shadow"><h3 className="text-xl font-semibold mb-4 text-gray-800">Despesas por Categoria</h3><div className="space-y-4">{chartData.map(item => (<div key={item.name}><div className="flex justify-between mb-1"><span className="text-sm font-medium text-gray-700">{item.name}</span><span className="text-sm font-medium text-gray-700">{formatCurrency(item.total)}</span></div><div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden"><div className="h-4 rounded-full transition-all duration-500" style={{ width: `${(item.total / maxTotal) * 100}%`, backgroundColor: item.color }}></div></div></div>))}</div></div>);
+        };
+        
+        const Dashboard = ({ data, onAddTransaction, onEditTransaction, onNavigate }) => {
+            const { accounts, transactions, categories, bills } = data;
+            const calculateBalance = (account) => { return transactions.filter(t => t.account_id === account.id).reduce((acc, t) => t.type === 'income' ? acc + t.amount : acc - t.amount, account.opening_balance); };
+            const totalBalance = useMemo(() => accounts.reduce((sum, acc) => sum + calculateBalance(acc), 0), [accounts, transactions]);
+            const recentTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+            const upcomingBills = useMemo(() => {
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                return bills.filter(b => b.status === 'pending' && new Date(b.dueDate + 'T00:00:00') >= today).sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0,3);
+            }, [bills]);
+            const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            return (
+                <div className="space-y-6">
+                    <div><h3 className="text-gray-500">Saldo Total</h3><p className="text-4xl font-bold text-gray-800">{formatCurrency(totalBalance)}</p></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {accounts.map(acc => (<div key={acc.id} className="bg-white p-4 rounded-lg shadow"><h4 className="font-semibold text-gray-700">{acc.name}</h4><p className="text-2xl font-bold">{formatCurrency(calculateBalance(acc))}</p></div>))}
+                        
+                        <div className="bg-white p-4 rounded-lg shadow md:col-span-2 lg:col-span-1 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => onNavigate('bills')}>
+                             <h4 className="font-semibold text-gray-700 mb-2">Próximos Vencimentos</h4>
+                             {upcomingBills.length > 0 ? (
+                                <ul className="space-y-2">
+                                    {upcomingBills.map(bill => (
+                                        <li key={bill.id} className="flex justify-between items-center text-sm">
+                                            <div>
+                                                <p className="font-medium">{bill.description}</p>
+                                                <p className="text-gray-500">Vence em: {new Date(bill.dueDate + 'T00:00:00').toLocaleDateString('pt-BR')}</p>
+                                            </div>
+                                            <p className="font-bold">{formatCurrency(bill.amount)}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                             ) : <p className="text-sm text-gray-500 text-center py-4">Nenhuma conta próxima do vencimento.</p>}
+                        </div>
+
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                        <div className="lg:col-span-3">
+                            <div className="flex justify-between items-center mb-2"><h3 className="text-xl font-semibold">Transações Recentes</h3><button onClick={() => onAddTransaction()} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700"><PlusIcon /><span className="hidden sm:inline">Nova Transação</span></button></div>
+                            <div className="bg-white rounded-lg shadow overflow-hidden">
+                                <ul className="divide-y divide-gray-200">{recentTransactions.map(t => {
+                                    const category = categories.find(c => c.id === t.category_id); const account = accounts.find(a => a.id === t.account_id);
+                                    return (
+                                        <li key={t.id} onClick={() => onEditTransaction(t)} className="p-4 flex justify-between items-center hover:bg-gray-50 cursor-pointer">
+                                            <div className="flex items-center space-x-4">
+                                                <div className={`p-2 rounded-full ${t.type === 'income' ? 'bg-green-100' : 'bg-red-100'}`}>{t.type === 'income' ? <ArrowUpIcon /> : <ArrowDownIcon />}</div>
+                                                <div><p className="font-semibold text-gray-800">{t.description}</p><p className="text-sm text-gray-500">{category?.name || 'Sem categoria'} · {account?.name || 'N/A'}</p></div>
+                                            </div>
+                                            <div className="text-right"><p className={`font-bold ${t.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(t.amount)}</p><p className="text-sm text-gray-500">{new Date(t.date).toLocaleDateString('pt-BR', {timeZone: 'UTC'})}</p></div>
+                                        </li>);
+                                })}</ul>
+                            </div>
+                        </div>
+                        <div className="lg:col-span-2"><ExpenseChart transactions={transactions} categories={categories} /></div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TransactionsPage = ({ data, onEditTransaction }) => {
+            const { transactions, accounts, categories } = data;
+            const [filters, setFilters] = useState({ month: '', accountId: '', categoryId: '' });
+            const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            const availableMonths = useMemo(() => { const months = new Set(transactions.map(t => t.date.substring(0, 7))); return Array.from(months).sort().reverse(); }, [transactions]);
+            const handleFilterChange = (e) => { const { name, value } = e.target; setFilters(prev => ({...prev, [name]: value})); }
+            const filteredTransactions = useMemo(() => { return transactions.filter(t => { const monthMatch = filters.month ? t.date.startsWith(filters.month) : true; const accountMatch = filters.accountId ? t.account_id === filters.accountId : true; const categoryMatch = filters.categoryId ? t.category_id === filters.categoryId : true; return monthMatch && accountMatch && categoryMatch; }); }, [transactions, filters]);
+            const groupedTransactions = useMemo(() => { const sorted = [...filteredTransactions].sort((a, b) => new Date(b.date) - new Date(a.date)); return sorted.reduce((acc, t) => { const date = new Date(t.date).toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); if (!acc[date]) { acc[date] = []; } acc[date].push(t); return acc; }, {}); }, [filteredTransactions]);
+            return (
+                 <div className="space-y-6">
+                    <h2 className="text-2xl font-semibold">Histórico de Transações</h2>
+                    <div className="bg-white p-4 rounded-lg shadow">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div><label className="block text-sm font-medium text-gray-700">Mês</label><select name="month" value={filters.month} onChange={handleFilterChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"><option value="">Todos</option>{availableMonths.map(m => <option key={m} value={m}>{new Date(m + '-02').toLocaleDateString('pt-BR', {month: 'long', year:'numeric'})}</option>)}</select></div>
+                            <div><label className="block text-sm font-medium text-gray-700">Conta</label><select name="accountId" value={filters.accountId} onChange={handleFilterChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"><option value="">Todas</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+                            <div><label className="block text-sm font-medium text-gray-700">Categoria</label><select name="categoryId" value={filters.categoryId} onChange={handleFilterChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"><option value="">Todas</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-lg shadow overflow-hidden">
+                        {Object.keys(groupedTransactions).length === 0 ? (<p className="p-6 text-center text-gray-500">Nenhuma transação encontrada para os filtros selecionados.</p>) : (
+                        <ul className="divide-y divide-gray-200">{Object.keys(groupedTransactions).map(date => (<li key={date}><div className="bg-gray-50 p-3"><p className="text-sm font-semibold text-gray-600">{date}</p></div><ul className="divide-y divide-gray-200">{groupedTransactions[date].map(t => { const category = categories.find(c => c.id === t.category_id); const account = accounts.find(a => a.id === t.account_id); return (<li key={t.id} onClick={() => onEditTransaction(t)} className="p-4 flex justify-between items-center hover:bg-gray-50 cursor-pointer"><div className="flex items-center space-x-4"><div className={`p-2 rounded-full ${t.type === 'income' ? 'bg-green-100' : 'bg-red-100'}`}>{t.type === 'income' ? <ArrowUpIcon /> : <ArrowDownIcon />}</div><div><p className="font-semibold text-gray-800">{t.description}</p><p className="text-sm text-gray-500">{category?.name || 'Sem categoria'} · {account?.name || 'N/A'}</p></div></div><div className="text-right"><p className={`font-bold ${t.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(t.amount)}</p></div></li>);})}</ul></li>))}</ul>)}
+                    </div>
+                </div>
+            );
+        };
+        
+        const BudgetsPage = ({ data, onSave, onDelete }) => {
+            const { budgets, categories, transactions } = data;
+            const [isModalOpen, setIsModalOpen] = useState(false); const [editingBudget, setEditingBudget] = useState(null);
+            const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            const handleOpenModal = (budget = null) => { setEditingBudget(budget); setIsModalOpen(true); };
+            const handleSave = (budgetData) => { onSave({ ...budgetData, amount: parseFloat(budgetData.amount) }); setIsModalOpen(false); setEditingBudget(null); };
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            const BudgetForm = ({ budget, onSave, onCancel, categories }) => {
+                const [formData, setFormData] = useState({ id: budget?.id || null, category_id: budget?.category_id || '', amount: budget?.amount || '', month: budget?.month || currentMonth });
+                const handleChange = (e) => setFormData({...formData, [e.target.name]: e.target.value });
+                const handleSubmit = (e) => { e.preventDefault(); onSave(formData); }
+                const expenseCategories = categories.filter(c => c.kind === 'expense');
+                return (<form onSubmit={handleSubmit} className="space-y-4"><h2 className="text-2xl font-bold">{formData.id ? 'Editar' : 'Novo'} Orçamento</h2><div><label className="block text-sm font-medium text-gray-700">Mês</label><input type="month" name="month" value={formData.month} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div><div><label className="block text-sm font-medium text-gray-700">Categoria</label><select name="category_id" value={formData.category_id} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"><option value="">Selecione...</option>{expenseCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div><div><label className="block text-sm font-medium text-gray-700">Valor Orçado</label><input type="number" name="amount" value={formData.amount} onChange={handleChange} step="0.01" required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div><div className="flex justify-end space-x-3 pt-4"><button type="button" onClick={onCancel} className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">Cancelar</button><button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700">Salvar</button></div></form>);
+            }
+            const budgetData = useMemo(() => { return budgets.filter(b => b.month === currentMonth).map(budget => { const category = categories.find(c => c.id === budget.category_id); const spent = transactions.filter(t => t.category_id === budget.category_id && t.date.startsWith(budget.month) && t.type === 'expense').reduce((sum, t) => sum + t.amount, 0); const percentage = budget.amount > 0 ? (spent / budget.amount) * 100 : 0; return { ...budget, category, spent, percentage }; }); }, [budgets, categories, transactions, currentMonth]);
+            return (
+                <div>
+                    <div className="flex justify-between items-center mb-4"><h2 className="text-2xl font-semibold">Orçamentos de {new Date(currentMonth + '-02').toLocaleDateString('pt-BR', {month: 'long', year:'numeric'})}</h2><button onClick={() => handleOpenModal()} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700"><PlusIcon /> <span>Novo Orçamento</span></button></div>
+                    <div className="space-y-4">{budgetData.length > 0 ? budgetData.map(b => { const progressColor = b.percentage > 100 ? 'bg-red-500' : b.percentage > 80 ? 'bg-yellow-500' : 'bg-green-500'; return (<div key={b.id} className="bg-white p-4 rounded-lg shadow"><div className="flex justify-between items-center"><div className="font-semibold">{b.category?.name}</div><div className="flex space-x-2"><button onClick={() => handleOpenModal(b)} className="text-gray-500 hover:text-blue-600 p-2 rounded-full hover:bg-gray-100"><PencilIcon/></button><button onClick={() => onDelete(b.id)} className="text-gray-500 hover:text-red-600 p-2 rounded-full hover:bg-gray-100"><TrashIcon/></button></div></div><div className="text-sm text-gray-600 mt-2"><span className="font-bold">{formatCurrency(b.spent)}</span> gastos de <span >{formatCurrency(b.amount)}</span></div><div className="w-full bg-gray-200 rounded-full h-4 mt-2 overflow-hidden"><div className={`h-4 rounded-full ${progressColor}`} style={{ width: `${Math.min(b.percentage, 100)}%`}}></div></div></div>)}) : <p className="text-center text-gray-500 bg-white p-6 rounded-lg shadow">Nenhum orçamento definido para este mês.</p>}</div>
+                    <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}><BudgetForm budget={editingBudget} onSave={handleSave} onCancel={() => setIsModalOpen(false)} categories={categories} /></Modal>
+                </div>
+            )
+        }
+
+        const BillsPage = ({ data, onSave, onDelete, onMarkAsPaid }) => {
+            const { bills } = data;
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [editingBill, setEditingBill] = useState(null);
+            const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            const handleOpenModal = (bill = null) => { setEditingBill(bill); setIsModalOpen(true); };
+            const handleSave = (billData) => { onSave({ ...billData, amount: parseFloat(billData.amount) }); setIsModalOpen(false); setEditingBill(null); };
+
+            const BillForm = ({ bill, onSave, onCancel }) => {
+                const [formData, setFormData] = useState({ id: bill?.id || null, description: bill?.description || '', amount: bill?.amount || '', dueDate: bill?.dueDate || new Date().toISOString().split('T')[0] });
+                const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+                const handleSubmit = (e) => { e.preventDefault(); onSave(formData); };
+                return (
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <h2 className="text-2xl font-bold">{formData.id ? 'Editar' : 'Nova'} Conta a Pagar</h2>
+                        <div><label className="block text-sm font-medium text-gray-700">Descrição</label><input type="text" name="description" value={formData.description} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div>
+                        <div><label className="block text-sm font-medium text-gray-700">Valor</label><input type="number" name="amount" value={formData.amount} onChange={handleChange} step="0.01" required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div>
+                        <div><label className="block text-sm font-medium text-gray-700">Data de Vencimento</label><input type="date" name="dueDate" value={formData.dueDate} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div>
+                        <div className="flex justify-end space-x-3 pt-4"><button type="button" onClick={onCancel} className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">Cancelar</button><button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700">Salvar</button></div>
+                    </form>
+                );
+            };
+
+            const sortedBills = useMemo(() => {
+                const today = new Date().toISOString().split('T')[0];
+                return [...bills].sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate)).map(bill => {
+                    if (bill.status === 'pending' && bill.dueDate < today) {
+                        return { ...bill, status: 'overdue' };
+                    }
+                    return bill;
+                });
+            }, [bills]);
+
+            const getStatusBadge = (status) => {
+                switch(status) {
+                    case 'paid': return <span className="text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-800">Paga</span>;
+                    case 'overdue': return <span className="text-xs font-semibold px-2 py-1 rounded-full bg-red-100 text-red-800">Atrasada</span>;
+                    default: return <span className="text-xs font-semibold px-2 py-1 rounded-full bg-yellow-100 text-yellow-800">Pendente</span>;
+                }
+            }
+
+            return (
+                 <div>
+                    <div className="flex justify-between items-center mb-4"><h2 className="text-2xl font-semibold">Contas a Pagar</h2><button onClick={() => handleOpenModal()} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700"><PlusIcon /> <span>Nova Conta</span></button></div>
+                     <div className="bg-white rounded-lg shadow overflow-hidden">
+                        <ul className="divide-y divide-gray-200">
+                           {sortedBills.length > 0 ? sortedBills.map(bill => (
+                                <li key={bill.id} className="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center">
+                                    <div className="flex items-center space-x-3 mb-2 sm:mb-0">
+                                        {getStatusBadge(bill.status)}
+                                        <div>
+                                            <p className="font-semibold">{bill.description}</p>
+                                            <p className="text-sm text-gray-500">Vence em: {new Date(bill.dueDate + 'T00:00:00').toLocaleDateString('pt-BR')}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                                        <p className="font-bold text-lg">{formatCurrency(bill.amount)}</p>
+                                        {bill.status !== 'paid' && <button onClick={() => onMarkAsPaid(bill)} className="text-green-600 hover:text-green-800 p-2 rounded-full hover:bg-gray-100" title="Marcar como paga"><CheckCircleIcon /></button>}
+                                        <button onClick={() => handleOpenModal(bill)} className="text-gray-500 hover:text-blue-600 p-2 rounded-full hover:bg-gray-100"><PencilIcon/></button>
+                                        <button onClick={() => onDelete(bill.id)} className="text-gray-500 hover:text-red-600 p-2 rounded-full hover:bg-gray-100"><TrashIcon/></button>
+                                    </div>
+                                </li>
+                            )) : <p className="text-center text-gray-500 p-6">Nenhuma conta registrada.</p>}
+                        </ul>
+                    </div>
+                    <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}><BillForm bill={editingBill} onSave={handleSave} onCancel={() => setIsModalOpen(false)} /></Modal>
+                </div>
+            )
+        };
+
+        const AccountsPage = ({ accounts, onSave, onDelete }) => {
+            const [isModalOpen, setIsModalOpen] = useState(false); const [editingAccount, setEditingAccount] = useState(null);
+            const handleOpenModal = (account = null) => { setEditingAccount(account); setIsModalOpen(true); };
+            const handleSave = (accountData) => { onSave({ ...accountData, opening_balance: parseFloat(accountData.opening_balance) }); setIsModalOpen(false); setEditingAccount(null); };
+            const AccountForm = ({ account, onSave, onCancel }) => {
+                const [formData, setFormData] = useState({ id: account?.id || null, name: account?.name || '', type: account?.type || 'bank', opening_balance: account?.opening_balance || 0 });
+                const handleChange = (e) => setFormData({...formData, [e.target.name]: e.target.value });
+                const handleSubmit = (e) => { e.preventDefault(); onSave(formData); }
+                return (<form onSubmit={handleSubmit} className="space-y-4"><h2 className="text-2xl font-bold">{formData.id ? 'Editar' : 'Nova'} Conta</h2><div><label className="block text-sm font-medium text-gray-700">Nome da Conta</label><input type="text" name="name" value={formData.name} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div><div><label className="block text-sm font-medium text-gray-700">Tipo</label><select name="type" value={formData.type} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"><option value="cash">Carteira (Dinheiro)</option><option value="bank">Conta Corrente/Poupança</option><option value="card">Cartão de Crédito</option></select></div><div><label className="block text-sm font-medium text-gray-700">Saldo Inicial</label><input type="number" name="opening_balance" value={formData.opening_balance} onChange={handleChange} step="0.01" required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div><div className="flex justify-end space-x-3 pt-4"><button type="button" onClick={onCancel} className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">Cancelar</button><button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700">Salvar</button></div></form>);
+            };
+            return (<div><div className="flex justify-between items-center mb-4"><h2 className="text-2xl font-semibold">Minhas Contas</h2><button onClick={() => handleOpenModal()} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700"><PlusIcon /> <span>Nova Conta</span></button></div><div className="bg-white rounded-lg shadow overflow-hidden"><ul className="divide-y divide-gray-200">{accounts.map(acc => (<li key={acc.id} className="p-4 flex justify-between items-center"><div><p className="font-semibold">{acc.name}</p><p className="text-sm text-gray-500 capitalize">{acc.type}</p></div><div className="flex space-x-2"><button onClick={() => handleOpenModal(acc)} className="text-gray-500 hover:text-blue-600 p-2 rounded-full hover:bg-gray-100"><PencilIcon/></button><button onClick={() => onDelete(acc.id)} className="text-gray-500 hover:text-red-600 p-2 rounded-full hover:bg-gray-100"><TrashIcon/></button></div></li>))}</ul></div><Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}><AccountForm account={editingAccount} onSave={handleSave} onCancel={() => setIsModalOpen(false)} /></Modal></div>);
+        };
+
+        const CategoriesPage = ({ categories, onSave, onDelete }) => {
+            const [isModalOpen, setIsModalOpen] = useState(false); const [editingCategory, setEditingCategory] = useState(null);
+            const handleOpenModal = (category = null) => { setEditingCategory(category); setIsModalOpen(true); };
+            const handleSave = (categoryData) => { onSave(categoryData); setIsModalOpen(false); setEditingCategory(null); };
+            const CategoryForm = ({ category, onSave, onCancel }) => {
+                const [formData, setFormData] = useState({ id: category?.id || null, name: category?.name || '', kind: category?.kind || 'expense', color: category?.color || '#cccccc' });
+                const handleChange = (e) => setFormData({...formData, [e.target.name]: e.target.value });
+                const handleSubmit = (e) => { e.preventDefault(); onSave(formData); }
+                return (<form onSubmit={handleSubmit} className="space-y-4"><h2 className="text-2xl font-bold">{formData.id ? 'Editar' : 'Nova'} Categoria</h2><div><label className="block text-sm font-medium text-gray-700">Nome da Categoria</label><input type="text" name="name" value={formData.name} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" /></div><div><label className="block text-sm font-medium text-gray-700">Tipo</label><select name="kind" value={formData.kind} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"><option value="expense">Despesa</option><option value="income">Receita</option></select></div><div className="flex justify-end space-x-3 pt-4"><button type="button" onClick={onCancel} className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300">Cancelar</button><button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700">Salvar</button></div></form>);
+            };
+            return (<div><div className="flex justify-between items-center mb-4"><h2 className="text-2xl font-semibold">Categorias</h2><button onClick={() => handleOpenModal()} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700"><PlusIcon /> <span>Nova Categoria</span></button></div><div className="bg-white rounded-lg shadow overflow-hidden"><ul className="divide-y divide-gray-200">{categories.map(cat => (<li key={cat.id} className="p-4 flex justify-between items-center"><div className="flex items-center space-x-3"><span className={`h-4 w-4 rounded-full`} style={{backgroundColor: cat.color}}></span><p className="font-semibold">{cat.name}</p></div><div className="flex items-center space-x-4"><span className={`text-sm font-semibold px-2 py-1 rounded-full ${cat.kind === 'income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{cat.kind === 'income' ? 'Receita' : 'Despesa'}</span><div className="flex space-x-2"><button onClick={() => handleOpenModal(cat)} className="text-gray-500 hover:text-blue-600 p-2 rounded-full hover:bg-gray-100"><PencilIcon/></button><button onClick={() => onDelete(cat.id)} className="text-gray-500 hover:text-red-600 p-2 rounded-full hover:bg-gray-100"><TrashIcon/></button></div></div></li>))}</ul></div><Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}><CategoryForm category={editingCategory} onSave={handleSave} onCancel={() => setIsModalOpen(false)} /></Modal></div>);
+        };
+
+        // --- COMPONENTE PRINCIPAL ---
+        const App = () => {
+            const [currentPage, setCurrentPage] = useState('dashboard'); const [data, setData] = useState(initialData); const [isModalOpen, setIsModalOpen] = useState(false); const [editingTransaction, setEditingTransaction] = useState(null); const [isNavOpen, setIsNavOpen] = useState(false);
+            const pageTitles = { dashboard: 'Painel de Controle', transactions: 'Histórico de Transações', bills: 'Contas a Pagar', budgets: 'Orçamentos Mensais', accounts: 'Minhas Contas', categories: 'Categorias' };
+            const handleSaveTransaction = (transaction) => { if (transaction.id) { setData(prev => ({ ...prev, transactions: prev.transactions.map(t => t.id === transaction.id ? transaction : t) })); } else { const newTransaction = { ...transaction, id: `t${Date.now()}`, user_id: 'u1' }; setData(prev => ({ ...prev, transactions: [newTransaction, ...prev.transactions] })); } setIsModalOpen(false); setEditingTransaction(null); };
+            const handleAddTransaction = () => { setEditingTransaction(null); setIsModalOpen(true); };
+            const handleEditTransaction = (transaction) => { setEditingTransaction(transaction); setIsModalOpen(true); };
+            const handleSaveAccount = (account) => { if (account.id) { setData(prev => ({ ...prev, accounts: prev.accounts.map(a => a.id === account.id ? account : a)})); } else { const newAccount = {...account, id: `acc${Date.now()}`}; setData(prev => ({ ...prev, accounts: [...prev.accounts, newAccount]})); } };
+            const handleDeleteAccount = (id) => { if (window.confirm("Tem certeza?")) { setData(prev => ({ ...prev, accounts: prev.accounts.filter(a => a.id !== id), transactions: prev.transactions.map(t => t.account_id === id ? {...t, account_id: null} : t) })); } };
+            const handleSaveCategory = (category) => { if (category.id) { setData(prev => ({...prev, categories: prev.categories.map(c => c.id === category.id ? category : c)})); } else { const newCategory = {...category, id: `cat${Date.now()}`}; setData(prev => ({ ...prev, categories: [...prev.categories, newCategory]})); } };
+            const handleDeleteCategory = (id) => { if (window.confirm("Tem certeza?")) { setData(prev => ({ ...prev, categories: prev.categories.filter(c => c.id !== id), transactions: prev.transactions.map(t => t.category_id === id ? {...t, category_id: null} : t) })); } };
+            const handleSaveBudget = (budget) => { if (budget.id) { setData(prev => ({...prev, budgets: prev.budgets.map(b => b.id === budget.id ? budget : b)})); } else { const newBudget = {...budget, id: `b${Date.now()}`}; setData(prev => ({...prev, budgets: [...prev.budgets, newBudget]})); }};
+            const handleDeleteBudget = (id) => { if (window.confirm("Tem certeza?")) { setData(prev => ({...prev, budgets: prev.budgets.filter(b => b.id !== id)})); }};
+            const handleSaveBill = (bill) => { if (bill.id) { setData(prev => ({ ...prev, bills: prev.bills.map(b => b.id === bill.id ? { ...b, ...bill } : b) })); } else { const newBill = { ...bill, id: `bill${Date.now()}`, status: 'pending' }; setData(prev => ({ ...prev, bills: [...prev.bills, newBill] })); }};
+            const handleDeleteBill = (id) => { if (window.confirm("Tem certeza?")) { setData(prev => ({ ...prev, bills: prev.bills.filter(b => b.id !== id) })); }};
+            const handleMarkBillAsPaid = (bill) => {
+                const newTransaction = { id: `t${Date.now()}`, user_id: 'u1', account_id: data.accounts[1]?.id || data.accounts[0]?.id, category_id: data.categories.find(c => c.name.toLowerCase() === 'moradia')?.id || null, amount: bill.amount, type: 'expense', date: bill.dueDate, description: `Pagamento: ${bill.description}` };
+                setData(prev => ({ ...prev, bills: prev.bills.map(b => b.id === bill.id ? { ...b, status: 'paid' } : b), transactions: [newTransaction, ...prev.transactions] }));
+            };
+
+            const renderPage = () => {
+                switch (currentPage) {
+                    case 'transactions': return <TransactionsPage data={data} onEditTransaction={handleEditTransaction} />;
+                    case 'bills': return <BillsPage data={data} onSave={handleSaveBill} onDelete={handleDeleteBill} onMarkAsPaid={handleMarkBillAsPaid} />;
+                    case 'budgets': return <BudgetsPage data={data} onSave={handleSaveBudget} onDelete={handleDeleteBudget} />;
+                    case 'accounts': return <AccountsPage accounts={data.accounts} onSave={handleSaveAccount} onDelete={handleDeleteAccount} />;
+                    case 'categories': return <CategoriesPage categories={data.categories} onSave={handleSaveCategory} onDelete={handleDeleteCategory}/>;
+                    case 'dashboard':
+                    default: return <Dashboard data={data} onAddTransaction={handleAddTransaction} onEditTransaction={handleEditTransaction} onNavigate={setCurrentPage} />;
+                }
+            };
+            return (
+                <div className="bg-gray-100 min-h-screen flex h-screen">
+                    <Nav currentPage={currentPage} setCurrentPage={setCurrentPage} isOpen={isNavOpen} setIsOpen={setIsNavOpen} />
+                    <div className="flex-1 flex flex-col overflow-y-auto">
+                        <Header title={pageTitles[currentPage]} onMenuClick={() => setIsNavOpen(true)} />
+                        <main className="flex-1 p-4 md:p-6 lg:p-8 mt-16 md:mt-0">{renderPage()}</main>
+                    </div>
+                    <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}><TransactionForm transaction={editingTransaction} onSave={handleSaveTransaction} onCancel={() => setIsModalOpen(false)} accounts={data.accounts} categories={data.categories} /></Modal>
+                    {isNavOpen && <div onClick={() => setIsNavOpen(false)} className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"></div>}
+                </div>
+            );
+        };
+        const domContainer = document.querySelector('#root');
+        const root = ReactDOM.createRoot(domContainer);
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
+
